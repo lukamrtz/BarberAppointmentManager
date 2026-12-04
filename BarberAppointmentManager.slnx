@@ -2,5 +2,8 @@
   <Folder Name="/BarberAppointmentManager_Final/">
     <Project Path="BarberAppointmentManager_Final/BarberAppointmentManager.csproj" />
   </Folder>
+  <Project Path="BarberAppointmentManager.Application/BarberAppointmentManager.Application.csproj" />
+  <Project Path="BarberAppointmentManager.Domain/BarberAppointmentManager.Domain.csproj" />
+  <Project Path="BarberAppointmentManager.Infrastructure/BarberAppointmentManager.Infrastructure.csproj" />
   <Project Path="BarberAppointmentManager.Tests/BarberAppointmentManager.Tests.csproj" />
 </Solution>
