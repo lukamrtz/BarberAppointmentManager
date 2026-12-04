@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/BarberAppointmentManager_Final/">
+    <Project Path="BarberAppointmentManager_Final/BarberAppointmentManager.csproj" />
+  </Folder>
+  <Project Path="BarberAppointmentManager.Tests/BarberAppointmentManager.Tests.csproj" />
+</Solution>
