@@ -1,6 +1,7 @@
 using BarberAppointmentManager.Data;
 using BarberAppointmentManager.Logic;
-using BarberAppointmentManager.Models;
+using BarberAppointmentManager.Domain.Entities;
+using BarberAppointmentManager.Domain.Enums;
 using BarberAppointmentManager.UI;
 
 namespace BarberAppointmentManager.Pages;
@@ -16,28 +17,43 @@ public class BookingPage : PageBase
     public BookingPage(AppServices services, IAppHost host) : base(services, host)
     {
         EnableScroll(700, 620);
-
         clientBox.SetItems(Data.Clients.OrderBy(c => c.Name));
         serviceBox.SetItems(Data.Services.OrderBy(s => s.Name));
         dateField.ValueChanged += (_, _) => RefreshSlots();
+        Controls.Add(BuildBookingContent());
+        RefreshSlots();
+    }
 
+    private Control BuildBookingContent()
+    {
         var root = Ui.Table(3, Ui.FillRow());
         root.Dock = DockStyle.Fill;
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Theme.S(600)));
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-
         var card = new Card { Dock = DockStyle.Fill };
+        card.Controls.Add(BuildRequestForm());
+        card.Controls.Add(Ui.CardHeader("Book your appointment", out _));
+        root.Controls.Add(card, 1, 0);
+        return root;
+    }
+
+    private Control BuildRequestForm()
+    {
         var form = Ui.Table(1, Ui.Row(48), Ui.Row(72), Ui.Row(72), Ui.Row(72), Ui.Row(28), Ui.FillRow(), Ui.Row(50));
         form.Dock = DockStyle.Fill;
         form.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        AddRequestFields(form);
+        foreach (Control control in form.Controls) control.Margin = new Padding(0, 0, 0, Theme.S(6));
+        return form;
+    }
 
+    private void AddRequestFields(TableLayoutPanel form)
+    {
         var intro = new Label
         {
             Text = "Pick your name, a service and a time. The request is sent as Pending and the barber confirms it.",
-            Dock = DockStyle.Fill,
-            Font = Theme.Body,
-            ForeColor = Theme.TextMuted
+            Dock = DockStyle.Fill, Font = Theme.Body, ForeColor = Theme.TextMuted
         };
         var timesLabel = Ui.Muted("Available times", true);
         timesLabel.Dock = DockStyle.Fill;
@@ -53,13 +69,6 @@ public class BookingPage : PageBase
         form.Controls.Add(timesLabel, 0, 4);
         form.Controls.Add(slots, 0, 5);
         form.Controls.Add(request, 0, 6);
-        foreach (Control c in form.Controls) c.Margin = new Padding(0, 0, 0, Theme.S(6));
-
-        card.Controls.Add(form);
-        card.Controls.Add(Ui.CardHeader("Book your appointment", out _));
-        root.Controls.Add(card, 1, 0);
-        Controls.Add(root);
-        RefreshSlots();
     }
 
     private void RefreshSlots()

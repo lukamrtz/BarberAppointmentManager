@@ -1,6 +1,7 @@
 using BarberAppointmentManager.Data;
 using BarberAppointmentManager.Logic;
-using BarberAppointmentManager.Models;
+using BarberAppointmentManager.Domain.Entities;
+using BarberAppointmentManager.Domain.Enums;
 using BarberAppointmentManager.UI;
 
 namespace BarberAppointmentManager.Pages;
@@ -70,41 +71,50 @@ public class AppointmentsPage : PageBase
     private Card BuildListCard()
     {
         var card = new Card { Dock = DockStyle.Fill };
+        var filters = BuildFilterControls();
+        card.Controls.Add(grid);
+        card.Controls.Add(Ui.CardHeader("Appointments", out _, filters.ToArray()));
+        card.Controls.Add(BuildStatusActions());
+        return card;
+    }
 
-        var filterControls = new List<Control>();
+    private List<Control> BuildFilterControls()
+    {
+        var controls = new List<Control>();
         foreach (var option in Enum.GetValues<AppointmentFilter>())
-        {
-            var b = Ui.Button(option.ToString(), ButtonKind.Secondary, option == AppointmentFilter.Upcoming ? 100 : 74, 38);
-            b.Click += (_, _) => { filter = option; UpdateFilterButtons(); BindGrid(); };
-            filterButtons[option] = b;
-            filterControls.Add(b);
-        }
+            controls.Add(CreateFilterButton(option));
         UpdateFilterButtons();
+        return controls;
+    }
 
-        var confirm = Ui.Button("Confirm", ButtonKind.Secondary, 110);
-        confirm.Click += (_, _) => SetStatus(AppointmentStatus.Confirmed);
-        var complete = Ui.Button("Mark completed", ButtonKind.Primary, 150);
-        complete.Click += (_, _) => SetStatus(AppointmentStatus.Completed);
-        var cancel = Ui.Button("Cancel appointment", ButtonKind.Danger, 170);
-        cancel.Click += (_, _) => SetStatus(AppointmentStatus.Cancelled);
+    private Control CreateFilterButton(AppointmentFilter option)
+    {
+        var button = Ui.Button(option.ToString(), ButtonKind.Secondary,
+            option == AppointmentFilter.Upcoming ? 100 : 74, 38);
+        button.Click += (_, _) => { filter = option; UpdateFilterButtons(); BindGrid(); };
+        filterButtons[option] = button;
+        return button;
+    }
 
+    private Control BuildStatusActions()
+    {
         var actions = new FlowLayoutPanel
         {
-            Dock = DockStyle.Bottom,
-            Height = Theme.S(58),
-            Padding = new Padding(0, Theme.S(14), 0, 0),
-            WrapContents = false
+            Dock = DockStyle.Bottom, Height = Theme.S(58),
+            Padding = new Padding(0, Theme.S(14), 0, 0), WrapContents = false
         };
-        foreach (var b in new Control[] { confirm, complete, cancel })
-        {
-            b.Margin = new Padding(0, 0, Theme.S(8), 0);
-            actions.Controls.Add(b);
-        }
+        AddStatusButton(actions, "Confirm", ButtonKind.Secondary, 110, AppointmentStatus.Confirmed);
+        AddStatusButton(actions, "Mark completed", ButtonKind.Primary, 150, AppointmentStatus.Completed);
+        AddStatusButton(actions, "Cancel appointment", ButtonKind.Danger, 170, AppointmentStatus.Cancelled);
+        return actions;
+    }
 
-        card.Controls.Add(grid);
-        card.Controls.Add(Ui.CardHeader("Appointments", out _, filterControls.ToArray()));
-        card.Controls.Add(actions);
-        return card;
+    private void AddStatusButton(FlowLayoutPanel actions, string text, ButtonKind kind, int width, string status)
+    {
+        var button = Ui.Button(text, kind, width);
+        button.Margin = new Padding(0, 0, Theme.S(8), 0);
+        button.Click += (_, _) => SetStatus(status);
+        actions.Controls.Add(button);
     }
 
     private void UpdateFilterButtons()

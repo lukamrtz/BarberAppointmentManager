@@ -5,6 +5,13 @@ public class ModernGrid : DataGridView
 {
     public ModernGrid()
     {
+        ConfigureGrid();
+        ConfigureHeader();
+        ConfigureRows();
+    }
+
+    private void ConfigureGrid()
+    {
         DoubleBuffered = true;
         BorderStyle = BorderStyle.None;
         BackgroundColor = Theme.Surface;
@@ -20,7 +27,10 @@ public class ModernGrid : DataGridView
         SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         MultiSelect = false;
         AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+    }
 
+    private void ConfigureHeader()
+    {
         ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
         ColumnHeadersHeight = Theme.S(40);
         ColumnHeadersDefaultCellStyle.BackColor = Theme.Surface;
@@ -29,7 +39,10 @@ public class ModernGrid : DataGridView
         ColumnHeadersDefaultCellStyle.SelectionForeColor = Theme.TextMuted;
         ColumnHeadersDefaultCellStyle.Font = Theme.SmallBold;
         ColumnHeadersDefaultCellStyle.Padding = Theme.P(10, 0, 0, 0);
+    }
 
+    private void ConfigureRows()
+    {
         DefaultCellStyle.BackColor = Theme.Surface;
         DefaultCellStyle.ForeColor = Theme.Text;
         DefaultCellStyle.SelectionBackColor = Theme.AccentSoft;

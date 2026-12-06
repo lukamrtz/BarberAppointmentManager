@@ -2,6 +2,7 @@ using BarberAppointmentManager.Data;
 using BarberAppointmentManager.Logic;
 using BarberAppointmentManager.Pages;
 using BarberAppointmentManager.UI;
+using BarberAppointmentManager.Infrastructure.Persistence;
 
 namespace BarberAppointmentManager;
 
@@ -18,7 +19,8 @@ public class DashboardForm : Form, IAppHost
         ("Customer Booking", "\uE8FA", "Customer Booking", "Preview of how a customer would request an appointment.")
     };
 
-    private readonly AppServices services = new(new AppData(new JsonDataStore()));
+    private readonly AppServices services = new(
+        new AppData(DataStoreFactory.CreateDefault()));
     private readonly Panel body = new();
     private readonly Label title = new();
     private readonly Label subtitle = new();
@@ -46,85 +48,92 @@ public class DashboardForm : Form, IAppHost
 
     private void BuildShell()
     {
-        // Main area (added first so it fills what the sidebar leaves).
+        Controls.Add(BuildMainArea());
+        Controls.Add(BuildSidebar());
+    }
+
+    private Panel BuildMainArea()
+    {
+        ConfigureHeaderLabels();
+        body.Dock = DockStyle.Fill;
+        body.BackColor = Theme.Background;
         var main = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Background, Padding = Theme.P(32, 26, 32, 24) };
-        title.AutoSize = true;
+        main.Controls.Add(body);
+        main.Controls.Add(BuildHeader());
+        return main;
+    }
+
+    private void ConfigureHeaderLabels()
+    {
+        title.AutoSize = subtitle.AutoSize = true;
         title.Font = Theme.Title;
         title.ForeColor = Theme.Text;
         title.Margin = Padding.Empty;
-        subtitle.AutoSize = true;
         subtitle.Font = Theme.Body;
         subtitle.ForeColor = Theme.TextMuted;
         subtitle.Margin = new Padding(Theme.S(2), Theme.S(2), 0, Theme.S(18));
+    }
+
+    private Control BuildHeader()
+    {
         var header = new FlowLayoutPanel
         {
-            Dock = DockStyle.Top,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            BackColor = Theme.Background
+            Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Theme.Background
         };
         header.Controls.Add(title);
         header.Controls.Add(subtitle);
-        body.Dock = DockStyle.Fill;
-        body.BackColor = Theme.Background;
-        main.Controls.Add(body);
-        main.Controls.Add(header);
+        return header;
+    }
 
-        // Sidebar.
+    private Panel BuildSidebar()
+    {
         var sidebar = new Panel { Dock = DockStyle.Left, Width = Theme.S(240), BackColor = Theme.Sidebar, Padding = Theme.P(16, 0, 16, 16) };
+        sidebar.Controls.Add(BuildNavigation());
+        sidebar.Controls.Add(BuildFooter());
+        sidebar.Controls.Add(BuildBrand());
+        return sidebar;
+    }
+
+    private Control BuildNavigation()
+    {
         var nav = new FlowLayoutPanel
         {
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            BackColor = Theme.Sidebar,
-            Padding = Theme.P(0, 8, 0, 0)
+            Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false,
+            BackColor = Theme.Sidebar, Padding = Theme.P(0, 8, 0, 0)
         };
-        foreach (var info in PageInfo)
-        {
-            var button = new NavButton { Text = info.Key, Glyph = info.Glyph };
-            button.Click += (_, _) => NavigateTo(info.Key);
-            navButtons[info.Key] = button;
-            nav.Controls.Add(button);
-        }
-        var footer = new Label
-        {
-            Text = "Barber Appointment Manager  v2.0",
-            Dock = DockStyle.Bottom,
-            Height = Theme.S(28),
-            Font = Theme.Small,
-            ForeColor = Color.FromArgb(113, 113, 122),
-            TextAlign = ContentAlignment.MiddleLeft
-        };
+        foreach (var info in PageInfo) AddNavigationButton(nav, info);
+        return nav;
+    }
+
+    private void AddNavigationButton(FlowLayoutPanel nav, (string Key, string Glyph, string Title, string Subtitle) info)
+    {
+        var button = new NavButton { Text = info.Key, Glyph = info.Glyph };
+        button.Click += (_, _) => NavigateTo(info.Key);
+        navButtons[info.Key] = button;
+        nav.Controls.Add(button);
+    }
+
+    private static Control BuildFooter() => new Label
+    {
+        Text = "Barber Appointment Manager  v2.0", Dock = DockStyle.Bottom, Height = Theme.S(28),
+        Font = Theme.Small, ForeColor = Color.FromArgb(113, 113, 122), TextAlign = ContentAlignment.MiddleLeft
+    };
+
+    private static Control BuildBrand()
+    {
         var brand = new Panel { Dock = DockStyle.Top, Height = Theme.S(96), BackColor = Theme.Sidebar };
-        var brandSub = new Label
+        brand.Controls.Add(new Label
         {
-            Text = "APPOINTMENT MANAGER",
-            Dock = DockStyle.Bottom,
-            Height = Theme.S(28),
-            Font = Theme.SmallBold,
-            ForeColor = Color.FromArgb(113, 113, 122),
-            TextAlign = ContentAlignment.TopLeft
-        };
-        var brandName = new Label
+            Text = "Barber", Dock = DockStyle.Fill, Font = new Font("Segoe UI Semibold", 22f),
+            ForeColor = Color.White, TextAlign = ContentAlignment.BottomLeft
+        });
+        brand.Controls.Add(new Label
         {
-            Text = "Barber",
-            Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI Semibold", 22f),
-            ForeColor = Color.White,
-            TextAlign = ContentAlignment.BottomLeft
-        };
-        brand.Controls.Add(brandName);
-        brand.Controls.Add(brandSub);
-
-        sidebar.Controls.Add(nav);
-        sidebar.Controls.Add(footer);
-        sidebar.Controls.Add(brand);
-
-        Controls.Add(main);
-        Controls.Add(sidebar);
+            Text = "APPOINTMENT MANAGER", Dock = DockStyle.Bottom, Height = Theme.S(28),
+            Font = Theme.SmallBold, ForeColor = Color.FromArgb(113, 113, 122), TextAlign = ContentAlignment.TopLeft
+        });
+        return brand;
     }
 
     public void Toast(string message, bool isError = false) => toast.Flash(message, isError);

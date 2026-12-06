@@ -1,4 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
+
+<ItemGroup>
+  <ProjectReference Include="..\BarberAppointmentManager.Application\BarberAppointmentManager.Application.csproj" />
+  <ProjectReference Include="..\BarberAppointmentManager.Infrastructure\BarberAppointmentManager.Infrastructure.csproj" />
+  <ProjectReference Include="..\BarberAppointmentManager.Domain\BarberAppointmentManager.Domain.csproj" />
+</ItemGroup>
+
+<ItemGroup>
+  <Compile Remove="Data\**\*.cs;Logic\**\*.cs;Models\**\*.cs;Fmt.cs" />
+</ItemGroup>
+
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>

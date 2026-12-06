@@ -1,6 +1,7 @@
 using BarberAppointmentManager.Data;
 using BarberAppointmentManager.Logic;
-using BarberAppointmentManager.Models;
+using BarberAppointmentManager.Domain.Entities;
+using BarberAppointmentManager.Domain.Enums;
 using BarberAppointmentManager.UI;
 
 namespace BarberAppointmentManager.Pages;
@@ -72,13 +73,29 @@ public class AvailabilityPage : PageBase
     private Card BuildWeeklyCard()
     {
         var card = new Card { Dock = DockStyle.Fill, Margin = new Padding(0, 0, Theme.S(16), 0) };
+        var layout = CreateWeeklyLayout();
+        AddDayRows(layout);
+        AddBreakRow(layout);
+        AddSlotLength(layout);
+        AddSaveWeeklyButton(layout);
+        card.Controls.Add(layout);
+        card.Controls.Add(Ui.CardHeader("Weekly hours", out _));
+        return card;
+    }
+
+    private static TableLayoutPanel CreateWeeklyLayout()
+    {
         var layout = Ui.Table(1,
             Ui.Row(46), Ui.Row(46), Ui.Row(46), Ui.Row(46), Ui.Row(46), Ui.Row(46), Ui.Row(46),
             Ui.Row(54), Ui.Row(76), Ui.Row(50));
         layout.Dock = DockStyle.Top;
         layout.Height = Theme.S(46 * 7 + 54 + 76 + 50);
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        return layout;
+    }
 
+    private void AddDayRows(TableLayoutPanel layout)
+    {
         for (int i = 0; i < WeekOrder.Length; i++)
         {
             var row = new DayRow { Day = WeekOrder[i] };
@@ -86,23 +103,28 @@ public class AvailabilityPage : PageBase
             dayRows.Add(row);
             layout.Controls.Add(BuildTimeRow(row.Toggle, WeekOrder[i].ToString(), row.Start, row.End), 0, i);
         }
+    }
 
+    private void AddBreakRow(TableLayoutPanel layout)
+    {
         breakToggle.CheckedChanged += (_, _) => breakStart.Enabled = breakEnd.Enabled = breakToggle.Checked;
         layout.Controls.Add(BuildTimeRow(breakToggle, "Daily break", breakStart, breakEnd), 0, 7);
+    }
 
+    private void AddSlotLength(TableLayoutPanel layout)
+    {
         slotBox.SetItems(new object[] { new SlotOption(15), new SlotOption(20), new SlotOption(30), new SlotOption(45), new SlotOption(60) }, 2);
         var slotField = Ui.Field("Time reserved for each appointment", slotBox);
         slotField.Margin = new Padding(0, Theme.S(8), 0, 0);
         layout.Controls.Add(slotField, 0, 8);
+    }
 
+    private void AddSaveWeeklyButton(TableLayoutPanel layout)
+    {
         var save = Ui.Button("Save weekly hours", ButtonKind.Primary, 190, 42);
         save.Anchor = AnchorStyles.Left;
         save.Click += (_, _) => SaveWeekly();
         layout.Controls.Add(save, 0, 9);
-
-        card.Controls.Add(layout);
-        card.Controls.Add(Ui.CardHeader("Weekly hours", out _));
-        return card;
     }
 
     private static Control BuildTimeRow(ToggleSwitch toggle, string title, TimeCombo start, TimeCombo end)
@@ -116,22 +138,8 @@ public class AvailabilityPage : PageBase
         row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
 
         toggle.Anchor = AnchorStyles.Left;
-        var name = new Label
-        {
-            Text = title,
-            Dock = DockStyle.Fill,
-            Font = Theme.Body,
-            ForeColor = Theme.Text,
-            TextAlign = ContentAlignment.MiddleLeft
-        };
-        var to = new Label
-        {
-            Text = "to",
-            Dock = DockStyle.Fill,
-            Font = Theme.Small,
-            ForeColor = Theme.TextMuted,
-            TextAlign = ContentAlignment.MiddleCenter
-        };
+        var name = TimeRowLabel(title, Theme.Body, Theme.Text, ContentAlignment.MiddleLeft);
+        var to = TimeRowLabel("to", Theme.Small, Theme.TextMuted, ContentAlignment.MiddleCenter);
         start.Dock = DockStyle.Fill;
         end.Dock = DockStyle.Fill;
         start.Margin = new Padding(0, Theme.S(3), 0, Theme.S(3));
@@ -144,6 +152,11 @@ public class AvailabilityPage : PageBase
         row.Controls.Add(end, 4, 0);
         return row;
     }
+
+    private static Label TimeRowLabel(string text, Font font, Color color, ContentAlignment alignment) => new()
+    {
+        Text = text, Dock = DockStyle.Fill, Font = font, ForeColor = color, TextAlign = alignment
+    };
 
     private void LoadWeekly()
     {
@@ -184,7 +197,17 @@ public class AvailabilityPage : PageBase
     private Card BuildChangesCard()
     {
         var card = new Card { Dock = DockStyle.Fill };
+        ConfigureChangeInputs();
+        card.Controls.Add(changesGrid);
+        card.Controls.Add(Ui.CardHeader("Upcoming changes", out _, BuildRemoveButton()));
+        card.Controls.Add(BuildChangeForm());
+        card.Controls.Add(changeHint);
+        card.Controls.Add(Ui.CardHeader("Change a specific day", out _));
+        return card;
+    }
 
+    private void ConfigureChangeInputs()
+    {
         changeKind.SetItems(new object[]
         {
             new ChangeOption(ExceptionKind.DayOff, "Day off"),
@@ -193,36 +216,40 @@ public class AvailabilityPage : PageBase
         });
         changeKind.SelectedIndexChanged += (_, _) => { PrefillChangeTimes(); UpdateChangeUi(); };
         changeDate.ValueChanged += (_, _) => PrefillChangeTimes();
-
         changeHint.Dock = DockStyle.Top;
         changeHint.Height = Theme.S(46);
         changeHint.Font = Theme.Small;
         changeHint.ForeColor = Theme.TextMuted;
+    }
 
-        var save = Ui.Button("Save change", ButtonKind.Primary, 140);
-        save.Click += (_, _) => SaveChange();
+    private Control BuildRemoveButton()
+    {
+        var remove = Ui.Button("Remove selected", ButtonKind.Danger, 150, 38);
+        remove.Click += (_, _) => RemoveChange();
+        return remove;
+    }
 
+    private Control BuildChangeForm()
+    {
         var form = Ui.Table(2, Ui.Row(72), Ui.Row(72), Ui.Row(72));
         form.Dock = DockStyle.Top;
         form.Height = Theme.S(72 * 3);
         form.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         form.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        AddChangeFields(form);
+        return form;
+    }
+
+    private void AddChangeFields(TableLayoutPanel form)
+    {
+        var save = Ui.Button("Save change", ButtonKind.Primary, 140);
+        save.Click += (_, _) => SaveChange();
         form.Controls.Add(Ui.Field("Date", changeDate), 0, 0);
         form.Controls.Add(Ui.Field("What changes?", changeKind), 1, 0);
         form.Controls.Add(Ui.Field("From", changeFrom), 0, 1);
         form.Controls.Add(Ui.Field("To", changeTo), 1, 1);
         form.Controls.Add(Ui.Field("Note", changeNote), 0, 2);
         form.Controls.Add(Ui.Field("", save), 1, 2);
-
-        var remove = Ui.Button("Remove selected", ButtonKind.Danger, 150, 38);
-        remove.Click += (_, _) => RemoveChange();
-
-        card.Controls.Add(changesGrid);
-        card.Controls.Add(Ui.CardHeader("Upcoming changes", out _, remove));
-        card.Controls.Add(form);
-        card.Controls.Add(changeHint);
-        card.Controls.Add(Ui.CardHeader("Change a specific day", out _));
-        return card;
     }
 
     private ExceptionKind CurrentKind => changeKind.SelectedItem is ChangeOption o ? o.Kind : ExceptionKind.DayOff;

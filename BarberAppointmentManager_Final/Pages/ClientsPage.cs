@@ -1,6 +1,7 @@
 using BarberAppointmentManager.Data;
 using BarberAppointmentManager.Logic;
-using BarberAppointmentManager.Models;
+using BarberAppointmentManager.Domain.Entities;
+using BarberAppointmentManager.Domain.Enums;
 using BarberAppointmentManager.UI;
 
 namespace BarberAppointmentManager.Pages;
@@ -11,23 +12,31 @@ public class ClientsPage : PageBase
     private readonly InputBox phoneBox = new() { PlaceholderText = "e.g. 8888 1234" };
     private readonly ModernGrid grid = new() { Dock = DockStyle.Fill };
     private readonly InputBox searchBox = new() { PlaceholderText = "Search name or phone", Size = Theme.Sz(250, 38) };
-    private readonly Label countLabel;
+    private Label countLabel = null!;
 
     public ClientsPage(AppServices services, IAppHost host) : base(services, host)
     {
         EnableScroll(820, 520);
+        var root = Ui.Table(1, Ui.Row(190), Ui.FillRow());
+        root.Dock = DockStyle.Fill;
+        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        root.Controls.Add(BuildClientForm(), 0, 0);
+        root.Controls.Add(BuildClientList(), 0, 1);
+        Controls.Add(root);
+        BindGrid();
+    }
 
+    private Control BuildClientForm()
+    {
         var add = Ui.Button("Add client");
         add.Click += (_, _) => AddClient();
         nameBox.EnterPressed += (_, _) => AddClient();
         phoneBox.EnterPressed += (_, _) => AddClient();
-        var remove = Ui.Button("Delete selected", ButtonKind.Danger, 150);
-        remove.Click += (_, _) => DeleteSelected();
+        return CreateClientForm(add);
+    }
 
-        var root = Ui.Table(1, Ui.Row(190), Ui.FillRow());
-        root.Dock = DockStyle.Fill;
-        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-
+    private Control CreateClientForm(RoundedButton add)
+    {
         var formCard = new Card { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, Theme.S(16)) };
         var row = Ui.Table(3, Ui.FillRow());
         row.Dock = DockStyle.Fill;
@@ -41,16 +50,18 @@ public class ClientsPage : PageBase
         row.Controls.Add(addField, 2, 0);
         formCard.Controls.Add(row);
         formCard.Controls.Add(Ui.CardHeader("New client", out _));
-        root.Controls.Add(formCard, 0, 0);
+        return formCard;
+    }
 
+    private Control BuildClientList()
+    {
         var listCard = new Card { Dock = DockStyle.Fill };
         listCard.Controls.Add(grid);
         searchBox.TextChanged += (_, _) => BindGrid();
+        var remove = Ui.Button("Delete selected", ButtonKind.Danger, 150);
+        remove.Click += (_, _) => DeleteSelected();
         listCard.Controls.Add(Ui.CardHeader("Clients", out countLabel, searchBox, remove));
-        root.Controls.Add(listCard, 0, 1);
-        Controls.Add(root);
-
-        BindGrid();
+        return listCard;
     }
 
     private void BindGrid()

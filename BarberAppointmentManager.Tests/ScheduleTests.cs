@@ -1,5 +1,6 @@
 using BarberAppointmentManager.Logic;
-using BarberAppointmentManager.Models;
+using BarberAppointmentManager.Domain.Entities;
+using BarberAppointmentManager.Domain.Enums;
 
 namespace BarberAppointmentManager.Tests;
 

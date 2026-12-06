@@ -1,6 +1,7 @@
 using BarberAppointmentManager.Data;
 using BarberAppointmentManager.Logic;
-using BarberAppointmentManager.Models;
+using BarberAppointmentManager.Domain.Entities;
+using BarberAppointmentManager.Domain.Enums;
 using BarberAppointmentManager.UI;
 
 namespace BarberAppointmentManager.Pages;
@@ -10,23 +11,31 @@ public class ServicesPage : PageBase
     private readonly InputBox nameBox = new() { PlaceholderText = "e.g. Haircut + beard" };
     private readonly InputBox priceBox = new() { PlaceholderText = "e.g. 150" };
     private readonly ModernGrid grid = new() { Dock = DockStyle.Fill };
-    private readonly Label countLabel;
+    private Label countLabel = null!;
 
     public ServicesPage(AppServices services, IAppHost host) : base(services, host)
     {
         EnableScroll(820, 520);
+        var root = Ui.Table(1, Ui.Row(190), Ui.FillRow());
+        root.Dock = DockStyle.Fill;
+        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        root.Controls.Add(BuildServiceForm(), 0, 0);
+        root.Controls.Add(BuildServiceList(), 0, 1);
+        Controls.Add(root);
+        BindGrid();
+    }
 
+    private Control BuildServiceForm()
+    {
         var add = Ui.Button("Add service");
         add.Click += (_, _) => AddService();
         nameBox.EnterPressed += (_, _) => AddService();
         priceBox.EnterPressed += (_, _) => AddService();
-        var remove = Ui.Button("Delete selected", ButtonKind.Danger, 150);
-        remove.Click += (_, _) => DeleteSelected();
+        return CreateServiceForm(add);
+    }
 
-        var root = Ui.Table(1, Ui.Row(190), Ui.FillRow());
-        root.Dock = DockStyle.Fill;
-        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-
+    private Control CreateServiceForm(RoundedButton add)
+    {
         var formCard = new Card { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, Theme.S(16)) };
         var row = Ui.Table(3, Ui.FillRow());
         row.Dock = DockStyle.Fill;
@@ -40,15 +49,17 @@ public class ServicesPage : PageBase
         row.Controls.Add(addField, 2, 0);
         formCard.Controls.Add(row);
         formCard.Controls.Add(Ui.CardHeader("New service", out _));
-        root.Controls.Add(formCard, 0, 0);
+        return formCard;
+    }
 
+    private Control BuildServiceList()
+    {
         var listCard = new Card { Dock = DockStyle.Fill };
         listCard.Controls.Add(grid);
+        var remove = Ui.Button("Delete selected", ButtonKind.Danger, 150);
+        remove.Click += (_, _) => DeleteSelected();
         listCard.Controls.Add(Ui.CardHeader("Services", out countLabel, remove));
-        root.Controls.Add(listCard, 0, 1);
-        Controls.Add(root);
-
-        BindGrid();
+        return listCard;
     }
 
     private void BindGrid()

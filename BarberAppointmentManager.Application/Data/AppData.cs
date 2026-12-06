@@ -1,8 +1,8 @@
-using BarberAppointmentManager.Models;
+using BarberAppointmentManager.Domain.Entities;
+using BarberAppointmentManager.Application.Interfaces;
 
 namespace BarberAppointmentManager.Data;
 
-/// <summary>In-memory data context loaded from an <see cref="IDataStore"/>.</summary>
 public class AppData
 {
     private readonly IDataStore store;
@@ -32,5 +32,6 @@ public class AppData
         store.Save("schedule.json", Schedule);
     }
 
-    public static int NextId(IEnumerable<int> ids) => ids.DefaultIfEmpty(0).Max() + 1;
+    public static int NextId(IEnumerable<int> ids) =>
+        ids.DefaultIfEmpty(0).Max() + 1;
 }

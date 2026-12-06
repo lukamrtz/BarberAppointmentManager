@@ -1,4 +1,4 @@
-namespace BarberAppointmentManager.Models;
+namespace BarberAppointmentManager.Domain.Entities;
 
 public class Appointment
 {

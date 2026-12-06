@@ -34,43 +34,35 @@ public class RoundedButton : Button
         var g = pevent.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
         Draw.Background(g, this);
+        DrawButton(g, GetColors());
+    }
 
-        Color bg, fg, border = Color.Transparent;
-        switch (kind)
+    private (Color Background, Color Foreground, Color Border) GetColors()
+    {
+        var colors = kind switch
         {
-            case ButtonKind.Primary:
-                bg = pressed ? Theme.AccentPressed : hover ? Theme.AccentHover : Theme.Accent;
-                fg = Color.White;
-                break;
-            case ButtonKind.Secondary:
-                bg = pressed ? Color.FromArgb(228, 228, 231) : hover ? Color.FromArgb(244, 244, 245) : Color.White;
-                fg = Theme.Text;
-                border = Theme.Border;
-                break;
-            case ButtonKind.Danger:
-                bg = pressed ? Color.FromArgb(254, 226, 226) : hover ? Color.FromArgb(254, 242, 242) : Color.White;
-                fg = Theme.Danger;
-                border = Color.FromArgb(252, 205, 205);
-                break;
-            default:
-                bg = pressed ? Color.FromArgb(228, 228, 231) : hover ? Color.FromArgb(240, 240, 242) : Color.Transparent;
-                fg = Theme.TextMuted;
-                break;
-        }
-        if (!Enabled)
-        {
-            bg = kind == ButtonKind.Primary ? Color.FromArgb(214, 176, 184) : Color.FromArgb(244, 244, 245);
-            fg = Color.FromArgb(161, 161, 170);
-        }
+            ButtonKind.Primary => (pressed ? Theme.AccentPressed : hover ? Theme.AccentHover : Theme.Accent, Color.White, Color.Transparent),
+            ButtonKind.Secondary => (pressed ? Color.FromArgb(228, 228, 231) : hover ? Color.FromArgb(244, 244, 245) : Color.White, Theme.Text, Theme.Border),
+            ButtonKind.Danger => (pressed ? Color.FromArgb(254, 226, 226) : hover ? Color.FromArgb(254, 242, 242) : Color.White, Theme.Danger, Color.FromArgb(252, 205, 205)),
+            _ => (pressed ? Color.FromArgb(228, 228, 231) : hover ? Color.FromArgb(240, 240, 242) : Color.Transparent, Theme.TextMuted, Color.Transparent)
+        };
+        return Enabled ? colors : DisabledColors();
+    }
 
+    private (Color Background, Color Foreground, Color Border) DisabledColors() =>
+        (kind == ButtonKind.Primary ? Color.FromArgb(214, 176, 184) : Color.FromArgb(244, 244, 245),
+            Color.FromArgb(161, 161, 170), Color.Transparent);
+
+    private void DrawButton(Graphics g, (Color Background, Color Foreground, Color Border) colors)
+    {
         using var path = Draw.RoundedRect(new Rectangle(0, 0, Width - 1, Height - 1), Theme.S(10));
-        using (var fill = new SolidBrush(bg)) g.FillPath(fill, path);
-        if (border != Color.Transparent)
+        using (var fill = new SolidBrush(colors.Background)) g.FillPath(fill, path);
+        if (colors.Border != Color.Transparent)
         {
-            using var pen = new Pen(border);
+            using var pen = new Pen(colors.Border);
             g.DrawPath(pen, path);
         }
-        TextRenderer.DrawText(g, Text, Font, ClientRectangle, fg,
+        TextRenderer.DrawText(g, Text, Font, ClientRectangle, colors.Foreground,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
             TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
     }

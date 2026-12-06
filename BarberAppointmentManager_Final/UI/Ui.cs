@@ -56,24 +56,26 @@ public static class Ui
             TextAlign = ContentAlignment.MiddleLeft
         };
         header.Controls.Add(titleLabel);
-        if (rightControls.Length > 0)
-        {
-            var flow = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Right,
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                WrapContents = false,
-                FlowDirection = FlowDirection.LeftToRight
-            };
-            foreach (var c in rightControls)
-            {
-                c.Margin = new Padding(Theme.S(8), 0, 0, 0);
-                flow.Controls.Add(c);
-            }
-            header.Controls.Add(flow);
-        }
+        if (rightControls.Length > 0) header.Controls.Add(CreateHeaderActions(rightControls));
         return header;
+    }
+
+    private static Control CreateHeaderActions(Control[] controls)
+    {
+        var flow = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Right,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = false,
+            FlowDirection = FlowDirection.LeftToRight
+        };
+        foreach (var control in controls)
+        {
+            control.Margin = new Padding(Theme.S(8), 0, 0, 0);
+            flow.Controls.Add(control);
+        }
+        return flow;
     }
 
     public static TableLayoutPanel Table(int columns, params RowStyle[] rows)
